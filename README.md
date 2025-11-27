@@ -1,175 +1,104 @@
-Post-Training Quantization for DINOv3
-IE643 Course Project - Team CaptainLegasov
-Author: Sumit (23B3313)
-Overview
-This repository contains implementations of Post-Training Quantization (PTQ) techniques for DINOv3 Vision Transformers. We explore both uniform INT8 quantization using the PTQ4ViT framework and novel mixed-precision (INT4/INT8) quantization for extreme model compression.
-Key Results
-ModelOriginal SizeQuantized SizeCompressionSpeedupDINOv3-ViT-B/16~330 MB~240 MB1.38×1.40×DINOv3-7B/1625 GB5.6 GB4.46×-
-Repository Contents
-1. ViT-B/16 INT8 Quantization Notebook
+# Post Training Quantization in DINOv3
 
-File: dinov3_vitb16_int8_quantization.ipynb
-Description: Base PTQ implementation using PTQ4ViT framework
-Techniques:
+This repository contains a collection of Jupyter notebooks for **quantizing large DinoV3 models**. The goal is to provide reproducible, modular, and benchmarkable quantization workflows for modern ViT architectures.
 
-Twin uniform quantization for softmax and GELU activations
-Hessian-guided metric for layer sensitivity
-Grid search optimization for scaling factors
+---
 
+## Repository Contents
 
-Dataset: Tiny ImageNet (1,000 calibration images)
-Results: 1.40× speedup, 0.93 cosine similarity
+### 1. **DinoV3-ViT‑B/16 Quantization Notebook**
 
-2. ViT-7B/16 Twin Uniform Quantization Notebook
+A complete workflow for quantizing the standard **ViT‑B/16** model using:
 
-File: dinov3_7b16_twin_uniform_quantization.ipynb
-Description: Applying PTQ4ViT to large-scale DINOv3-giant model
-Techniques:
+* Post‑Training Quantization (PTQ) techniques
+* Per‑channel / per‑tensor quantization
+* Weight‑only quantization strategies
 
-Twin uniform quantization for all activations
-Per-channel INT8 weight quantization
-Hessian-guided optimization
+---
 
+### 2. **DinoV3-ViT‑7B/16 Quantization using Twin Uniform Quantization**
 
-Model: DINOv3-giant (1B parameters)
+A specialized pipeline for extreme‑scale ViTs (7B parameters) using a **Twin Uniform Quantization (TUQ)** approach.
+This includes:
 
-3. Mixed-Precision Quantization Notebook
+* Dual‑interval uniform quantization
+* Methods to preserve attention/MLP stability at ultra‑low precision
 
-File: dinov3_7b16_mixed_precision_quantization.ipynb
-Description: Novel mixed INT4/INT8 quantization approach
-Key Features:
+---
 
-Layer-wise sensitivity mapping: INT8 for critical layers, INT4 for middle blocks
-Block-wise streaming: Quantize and save one block at a time
-Efficient INT4 packing: 2 values per byte
-Memory-efficient: Handles 25GB model on 16GB RAM
+### 3. **Mixed Precision Quantization in DinoV3-ViT-7B/16**
+
+A practical notebook demonstrating:
+
+* Mixed precision allocation (INT8/INT4 where needed)
+* Sensitivity analysis across layers
+* Blockwise quantization strategies
+* Memory‑efficient checkpoint handling
+* Significant model size reduction from ~25GB to 5.6GB.
+
+---
 
 
-Results: 4.46× compression (25 GB → 5.6 GB)
+## Techniques Implemented
 
-Quantization Strategies
-Twin Uniform Quantization (PTQ4ViT)
+* Post‑Training Quantization (PTQ)
+* PTQ4ViT
+* Per‑channel quantization
+* Blockwise quantization
+* Twin Uniform Quantization
+* Mixed Precision Quantization
 
-Dual-range quantization for non-uniform distributions
-Separate scaling factors for different value ranges
-Hardware-efficient bit-shift operations
+---
 
-Mixed-Precision Strategy
-INT8 Layers:
-- First 5 and last 5 transformer blocks
-- Projection layers (QKV proj, FC2, output)
-- Normalization layers (LayerNorm)
+## Results
 
-INT4 Layers:
-- Middle transformer blocks (6-18)
-- QKV attention weights
-- MLP FC1 and gate projections
-Technical Highlights
-Block-wise Streaming Quantization
-pythonfor block_idx in range(total_blocks):
-    # 1. Collect calibration activations
-    activations = collect_block_input_activations(model, block_idx, calib_loader)
-    
-    # 2. Quantize block with mixed precision
-    quantize_block_inplace(block, mixed_map_fn, block_idx, total_blocks)
-    
-    # 3. Save quantized block
-    torch.save(block.state_dict(), f"block_{block_idx}_quant.pt")
-    
-    # 4. Clear cache
-    torch.cuda.empty_cache()
-INT4 Bit-Packing
+* DinoV3-ViT‑B/16: ~1.46× reduction in weight storage.
+* DinoV3-ViT‑7B/16: 25GB → **5.6GB** using Mixed Precision and blockwise quantization.
 
-Map signed [-7, 7] to unsigned [0, 15] by adding offset of 8
-Pack two 4-bit values into one uint8 byte
-50% storage reduction compared to byte-per-value
+*(Actual results depend on runtime, calibration data, and quantization settings.)*
 
-Requirements
-torch>=2.0.0
-torchvision
-numpy
-psutil
-gradio (for demo interface)
-Usage
-Each notebook is self-contained and can be run on Kaggle or Google Colab with GPU support (recommended: Tesla P100 or better).
-Quick Start
 
-Clone the repository
-Open desired notebook in Kaggle/Colab
-Upload DINOv3 model weights or use torch.hub
-Run all cells sequentially
+---
 
-Dataset
-Tiny ImageNet
 
-200 classes
-100,000 training images
-Native resolution: 64×64
-Processed resolution: 224×224 (for DINOv3)
-Calibration set: 1,000 images (5 per class)
+##  Citations
 
-Project Structure
-.
-├── dinov3_vitb16_int8_quantization.ipynb
-├── dinov3_7b16_twin_uniform_quantization.ipynb
-├── dinov3_7b16_mixed_precision_quantization.ipynb
-├── README.md
-└── figures/
-    └── (visualization outputs)
-Key Contributions
+This project was inspired by and partially based on the methodology described in the following paper:
 
-PTQ4ViT Implementation: Complete implementation of twin uniform quantization and Hessian-guided metrics for DINOv3
-Mixed-Precision Strategy: Novel sensitivity-based INT4/INT8 assignment achieving 4.46× compression
-Memory-Efficient Pipeline: Block-wise streaming enables quantization of billion-parameter models on consumer hardware
-Robust Activation Handling: Auto-detection and reshaping of grouped embeddings for various DINOv3 architectures
+> **Zhihang Yuan, Chenhao Xue, Yiqi Chen, Qiang Wu, Guangyu Sun**.
+> *PTQ4ViT: Post-training quantization for vision transformers with twin uniform quantization.*
+> **European Conference on Computer Vision (ECCV), 2022.**
+> [https://arxiv.org/abs/2111.12293](https://arxiv.org/abs/2111.12293)
+---
 
-Results Summary
-INT8 Quantization (ViT-B/16)
+## Contributions
 
-Inference Time: 60ms → 43ms (1.40× speedup)
-Memory Usage: 330MB → 240MB (27% reduction)
-Embedding Similarity: 0.93 cosine similarity
-Parameters Quantized: 190 tensors
+Feel free to open issues or submit pull requests for:
 
-Mixed-Precision (7B/16)
+* New quantization techniques
+* Better evaluation harnesses
+* Additional ViT variants
+* Performance benchmarks
 
-Model Size: 25GB → 5.6GB (4.46× compression)
-INT8 Blocks: ~320MB each (10 blocks)
-INT4 Blocks: ~180MB each (14 blocks)
-Storage Overhead: <5% for scales and metadata
+---
 
-Future Work
+## License
 
- Accuracy evaluation on downstream tasks (ImageNet, ADE20K)
- True INT4/INT8 inference using TensorRT or custom CUDA kernels
- Activation quantization for further compression
- Learnable quantization parameters (QAT-lite)
- Extension to DINOv3-small and DINOv3-base models
+This project is released under the MIT License.
 
-References
+---
 
-PTQ4ViT: Yuan et al., "PTQ4ViT: Post-Training Quantization for Vision Transformers with Twin Uniform Quantization", ECCV 2022
-DINOv3: Oquab et al., "DINOv3: Learning Robust Visual Features without Supervision", arXiv 2023
-Vision Transformer: Dosovitskiy et al., "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale", ICLR 2021
-
-Citation
-If you use this code in your research, please cite:
-bibtex@misc{ptq_dinov3_2024,
-  author = {Sumit},
-  title = {Post-Training Quantization for DINOv3},
-  year = {2024},
-  publisher = {GitHub},
-  url = {https://github.com/CaptainLegasov/PTQ-in-DinoV3}
-}
+##
 Acknowledgments
 
-IE643 course instructors at IIT Bombay
-Facebook Research for DINOv3 implementation
-PTQ4ViT authors for the quantization framework
-Kaggle for computational resources
+Special thanks to open‑source ViT implementations and quantization tooling from:
 
-License
-This project is for educational purposes as part of IE643 course at IIT Bombay.
+* PyTorch Team
+* Google Research (ViT)
+* HuggingFace Transformers
+* community researchers in model compression.
 
-Contact: 23b3313@iitb.ac.in
-Course: IE643 - Deep Learning Theory and Practice, IIT Bombay (July-Dec 2024)
+---
+
+If you find this repository helpful, consider ⭐ starring it!
+
